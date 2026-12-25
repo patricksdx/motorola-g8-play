@@ -1,0 +1,33 @@
+# Imágenes de ROMs y firmware (exceden el límite de 100 MB de GitHub)
+*.img
+*.img.xz
+*.img.gz
+*.zip
+*.bin
+*.sparsechunk.*
+*.apk
+*.tar
+*.tar.gz
+*.7z
+
+# Carpetas de firmware stock y temporales extraídos
+stock_restore/
+stock_vbmeta/
+hotaru/
+tmp/
+*.part
+
+# Herramientas descargadas
+avbtool.py
+
+# Variables de entorno y datos sensibles del equipo
+.env
+.env.*
+!.env.example
+
+# Logs y archivos temporales del sistema / editor
+*.log
+.DS_Store
+Thumbs.db
+*~
+*.swp
