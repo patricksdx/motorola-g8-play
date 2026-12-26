@@ -1,0 +1,7 @@
+# Registro genérico de servicios monitoreados por el panel web
+# Copiar a /data/local/alpine/etc/services.conf
+# Formato: id|nombre|proceso|puerto|exposicion|url|descripcion
+httpd|Dashboard Web + API|httpd|3000|Red local · VPN · Túnel||Panel web + /cgi-bin/metrics
+sshd|OpenSSH Server|sshd|2222|Red local · VPN||Acceso remoto SSH
+cloudflared|Cloudflare Tunnel|cloudflared|0|Outbound HTTP/2 (IPv4)||Túnel seguro externo
+pocketbase|PocketBase|pocketbase|8090|Red local · VPN||Backend SQLite + Auth + REST API

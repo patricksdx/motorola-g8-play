@@ -1,12 +1,24 @@
 # Motorola Moto G8 Play (`XT2015-2` / `lima_32_amx`)
 
-Documentación, registro de pruebas y script de rescate para instalar una ROM ligera en el **Motorola Moto G8 Play** (`MT6771V/WL` Helio P70M, **2 GB RAM**, **32 GB eMMC**, `VNDK 29`, particiones **A/B**).
+Documentación, registro de pruebas, script de rescate y stack de servidor ultraligero (**Alpine Linux `chroot` + Dashboard TanStack Router + Cloudflare Tunnel + PocketBase**) para el **Motorola Moto G8 Play** (`MT6771V/WL` Helio P70M, **2 GB RAM**, **32 GB eMMC**, `VNDK 29`, particiones **A/B**).
 
-> **Importante:** Este repositorio **no** incluye archivos `.img`, `.img.xz` ni `.zip` de firmware porque superan el límite de 100 MB de GitHub (están ignorados en [`.gitignore`](.gitignore)).
+> **Importante:** Este repositorio **no** incluye archivos `.img`, `.img.xz`, `.zip` de firmware, tokens ni contraseñas (están ignorados en [`.gitignore`](.gitignore)).
 
 ---
 
-## Resultado final (ROM ganadora)
+## Estructura del repositorio
+
+* [`restore_stock.sh`](restore_stock.sh) — restaura en un solo comando el Android 10 original (`QMDS30.47-34-5`) usando las particiones de `stock_restore/`.
+* [`PRUEBAS_ROMS.md`](PRUEBAS_ROMS.md) — registro completo de las 14 ROMs/repos probados o descartados (para no repetir pruebas).
+* [`NOTAS.md`](NOTAS.md) — ficha técnica real del equipo y hallazgos clave.
+* [`server/alpine.sh`](server/alpine.sh) — script genérico para gestionar Alpine Linux `chroot` (`ssh`, `web`, `cloudflared`, `pocketbase`).
+* [`server/metrics.cgi`](server/metrics.cgi) — endpoint JSON nativo (`/cgi-bin/metrics`) que lee CPU, RAM, disco, batería, temperaturas y el estado de cada servicio.
+* [`server/services.conf.example`](server/services.conf.example) — plantilla declarativa para monitorear servicios sin recompilar la web.
+* [`dashboard-web/`](dashboard-web/) — panel web **PWA** con **React 19 + TanStack Router + Tailwind CSS v4 + TypeScript + Vite + Bun** (estilo Cloudflare Dashboard).
+
+---
+
+## Resultado de ROM (GSI ganadora)
 
 | Campo | Valor |
 |---|---|
@@ -37,69 +49,69 @@ fastboot reboot
 
 ---
 
-## Contenido del repositorio
+## Servidor ultraligero en Alpine Linux `chroot`
 
-* [`restore_stock.sh`](restore_stock.sh) — restaura en un solo comando el Android 10 original (`QMDS30.47-34-5`) usando las particiones de `stock_restore/`.
-* [`PRUEBAS_ROMS.md`](PRUEBAS_ROMS.md) — registro completo de las 14 ROMs/repos probados o descartados (para no repetir pruebas).
-* [`NOTAS.md`](NOTAS.md) — ficha técnica real del equipo y hallazgos clave.
+El kernel de fábrica (`4.14.141+`, `armv7l`) no incluye `CONFIG_NAMESPACES`, `CONFIG_VETH` ni `CONFIG_CGROUP_DEVICE`, por lo que **Docker nativo (`dockerd`) no funciona**. La alternativa de menor consumo aprovechando el `root` de la ROM es **Alpine Linux `armv7` en `chroot` nativo** (0% virtualización, rendimiento nativo).
+
+### 1. Instalar Alpine Linux + servicios base
+1. Descarga `alpine-minirootfs-*-armv7.tar.gz` desde [alpinelinux.org](https://alpinelinux.org/downloads/) y extráelo en `/data/local/alpine`.
+2. Copia [`server/alpine.sh`](server/alpine.sh) a `/data/local/alpine.sh` (`chmod 755`).
+3. Instala `openssh`, `curl` y `busybox-extras` dentro del `chroot`:
+   ```bash
+   sh /data/local/alpine.sh exec apk add --no-cache openssh curl busybox-extras
+   ```
+4. Configura una contraseña de `root` (o preferiblemente llave SSH `ed25519`):
+   ```bash
+   sh /data/local/alpine.sh exec passwd
+   sh /data/local/alpine.sh start-ssh
+   ```
+
+### 2. Panel web PWA (`dashboard-web/`) + API `/cgi-bin/metrics`
+* **Secciones (subrutas con TanStack Router):**
+  * `/` — **Vista general** (CPU, RAM, Batería con sparklines, resumen de servicios, IPs y estado del host)
+  * `/compute` — **Cómputo** (gráficas + tabla de estadísticas en tiempo real)
+  * `/services` *(?q=)* — **Servicios** (estado `Activo`/`Desactivado`, puerto abierto/cerrado y RAM en tiempo real)
+  * `/services/$serviceId` — **Detalle del servicio** (PID, proceso, puerto y gráfica RSS)
+  * `/network` — **Red y túnel** (interfaces y especificaciones del host)
+* **Compilar y desplegar:**
+  ```bash
+  cd dashboard-web
+  bun install && bun run build
+  tar -C dist -cf - . | ssh -p 2222 root@<IP_LOCAL> 'rm -rf /srv/www/assets /srv/www/index.html && tar -xf - -C /srv/www'
+  ```
+* **Copiar la API y el registro de servicios:**
+  * [`server/metrics.cgi`](server/metrics.cgi) → `/data/local/alpine/srv/www/cgi-bin/metrics` (`chmod 755`)
+  * [`server/services.conf.example`](server/services.conf.example) → `/data/local/alpine/etc/services.conf`
+  * Para monitorear un servicio nuevo sin recompilar la web, agrega una línea con formato:
+    ```text
+    id|Nombre|proceso|puerto|exposición|url|descripción
+    ```
+
+### 3. Cloudflare Tunnel (`cloudflared`) y PocketBase (opcionales)
+* **`cloudflared`:** descarga `cloudflared-linux-arm` en `/data/local/alpine/usr/local/bin/cloudflared`, guarda tu token en `/data/local/alpine/etc/cloudflared/token` (`chmod 600`) y ejecuta `sh /data/local/alpine.sh start-tunnel`. El script usa `--edge-ip-version 4 --protocol http2` para evitar caídas en redes Wi-Fi sin IPv6.
+  * En Cloudflare Zero Trust apunta tu ruta pública a **`http://localhost:3000`** (HTTP, sin `s`).
+* **`PocketBase`:** descarga la release `linux_armv7` en `/data/local/alpine/opt/pocketbase/pocketbase` y ejecuta `sh /data/local/alpine.sh start-pb` (puerto `8090`, datos en `/opt/pocketbase/pb_data`).
 
 ---
 
 ## Cómo hacer la copia del firmware stock usando una IA
 
-Antes de desbloquear el bootloader o flashear cualquier GSI, **consigue siempre el firmware original exacto** de tu equipo. Puedes hacerlo con un asistente de IA con acceso a terminal (`adb` / `fastboot` / `curl`) siguiendo estos pasos:
+Antes de desbloquear el bootloader o flashear cualquier GSI, **consigue siempre el firmware original exacto** de tu equipo:
 
-### 1. Identificar la compilación exacta del teléfono
-Conecta el teléfono con **Depuración USB** activada y pídele a la IA que lea sus propiedades reales (sin adivinar el modelo por `lsusb`):
-
-```text
-Prompt sugerido:
-"Conecta por adb a mi teléfono y dime exactamente: modelo, SKU, codename,
-ro.carrier, ro.build.display.id, ro.build.fingerprint, ro.vndk.version,
-arquitectura ABI, tamaño de system_a y si el bootloader está bloqueado."
-```
-
-### 2. Buscar y descargar el firmware stock exacto
-Con los valores reales (`XT2015-2`, `lima_32_amx`, `QMDS30.47-34-5`), pídele a la IA que busque la copia oficial en el archivo de mirrors (por ejemplo `mirrors-obs-2.lolinet.com` para modelos Motorola antiguos):
-
-```text
-Prompt sugerido:
-"Busca en los mirrors oficiales de Lolinet (incluyendo _obsoleted / mirrors-obs-2)
-el firmware stock exacto para mi modelo [SKU] y compilación [BUILD_ID],
-descárgalo en esta carpeta y verifica el MD5 de cada archivo contra flashfile.xml."
-```
-
-### 3. Extraer solo las particiones seguras para rescate
-Para no arriesgar un brick duro, **no** flashees `preloader`, `gpt` ni `nvdata` si solo quieres restaurar el sistema. Pídele a la IA que extraiga únicamente:
-* `vbmeta.img`
-* `oem.img`
-* `boot.img`
-* `dtb.img`
-* `dtbo.img`
-* `vendor.img`
-* `system.img_sparsechunk.*` (todos en orden)
-* `flashfile.xml` (para verificar los hashes **MD5**)
-
-### 4. Guardar un script automático de restauración
-Pídele a la IA que genere un script (`restore_stock.sh`) que verifique el MD5 y restaure esas particiones por `fastboot`, incluyendo `fastboot set_active a`, `fastboot erase userdata`, `fastboot erase metadata` y `fastboot oem fb_mode_clear`.
-
-### 5. Descargar las ROMs siempre a partir de *Treble Info*
-Antes de probar cualquier GSI, instala **Treble Info** en el teléfono para confirmar la arquitectura exacta (`arm`, `arm32_binder64` / `a64`, o `arm64`) y compárala contra el tamaño real en bytes de tu partición `system_a`.
-
----
-
-## Restaurar Android 10 stock
-
-1. Pon el teléfono en **Fastboot Mode** (**Bajar Volumen + Encendido**) y conéctalo por USB.
-2. Asegúrate de tener las particiones originales extraídas en `stock_restore/`.
-3. Ejecuta:
-   ```bash
-   bash restore_stock.sh
+1. **Identificar la compilación exacta por `adb`:**
+   ```text
+   "Conecta por adb a mi teléfono y dime exactamente: modelo, SKU, codename,
+   ro.carrier, ro.build.display.id, ro.build.fingerprint, ro.vndk.version,
+   arquitectura ABI, tamaño de system_a y si el bootloader está bloqueado."
    ```
+2. **Descargar el firmware stock exacto** (por ejemplo desde `mirrors-obs-2.lolinet.com` para modelos Motorola antiguos) y verificar los **MD5** contra `flashfile.xml`.
+3. **Extraer solo particiones seguras** (`vbmeta.img`, `oem.img`, `boot.img`, `dtb.img`, `dtbo.img`, `vendor.img`, `system.img_sparsechunk.*`, `flashfile.xml`) — evita tocar `preloader`, `gpt` o `nvdata`.
+4. **Guardar `restore_stock.sh`** para poder volver a fábrica en ~2 minutos.
+5. **Confirmar arquitectura con *Treble Info*** antes de descargar cualquier GSI.
 
 ---
 
 ## Advertencias
 * **Desbloquear el bootloader** y cambiar `system_a` **borra todos los datos**.
 * No vuelvas a bloquear el bootloader (`fastboot oem lock`) mientras tengas una GSI instalada o `dm-verity` deshabilitado.
-* Antes de subir tus propias notas a un repositorio público, **revisa y oculta tu número de serie, IMEI y clave de desbloqueo de Motorola**.
+* Nunca subas `.env`, tokens de Cloudflare, seriales, IMEIs, claves de desbloqueo ni contraseñas SSH a un repositorio público.

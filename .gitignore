@@ -25,6 +25,11 @@ avbtool.py
 .env.*
 !.env.example
 
+# Dependencias y build del dashboard web
+dashboard-web/node_modules/
+dashboard-web/dist/
+dashboard-web/.vite/
+
 # Logs y archivos temporales del sistema / editor
 *.log
 .DS_Store
