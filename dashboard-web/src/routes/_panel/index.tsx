@@ -1,18 +1,14 @@
 import { ArrowRight, Cpu, HardDrive, ShieldCheck } from "@phosphor-icons/react";
 import { createRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import ServicesTable from "@/components/services-table";
-import Sparkline from "@/components/sparkline";
-import {
-  fetchPhoneMetrics,
-  formatMbFromKb,
-  formatUptime,
-  type PhoneMetrics,
-} from "@/lib/metrics";
-import { Route as rootRoute } from "./__root";
+import ServicesTable from "@/components/dashboard/services-table";
+import Sparkline from "@/components/dashboard/sparkline";
+import { formatMbFromKb, formatUptime } from "@/lib/utils";
+import { fetchPhoneMetrics, type PhoneMetrics } from "@/services/models/metrics";
+import { Route as panelRoute } from "./route";
 
 export const Route = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => panelRoute,
   path: "/",
   component: OverviewPage,
 });

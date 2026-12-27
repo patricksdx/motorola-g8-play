@@ -1,20 +1,17 @@
 import { createRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import ServicesTable from "@/components/services-table";
-import { LiveButton } from "@/components/shared/header";
-import {
-  fetchPhoneMetrics,
-  formatMbFromKb,
-  type PhoneMetrics,
-} from "@/lib/metrics";
-import { Route as rootRoute } from "./__root";
+import ServicesTable from "@/components/dashboard/services-table";
+import { LiveButton } from "@/components/layout/header";
+import { formatMbFromKb } from "@/lib/utils";
+import { fetchPhoneMetrics, type PhoneMetrics } from "@/services/models/metrics";
+import { Route as panelRoute } from "./route";
 
 export interface ServicesSearch {
   q?: string;
 }
 
 export const Route = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => panelRoute,
   path: "/services",
   validateSearch: (search: Record<string, unknown>): ServicesSearch => ({
     q: typeof search.q === "string" && search.q.length > 0 ? search.q : undefined,

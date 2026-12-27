@@ -1,10 +1,11 @@
 import { createRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { fetchPhoneMetrics, formatMbFromKb, type PhoneMetrics } from "@/lib/metrics";
-import { Route as rootRoute } from "./__root";
+import { formatMbFromKb } from "@/lib/utils";
+import { fetchPhoneMetrics, type PhoneMetrics } from "@/services/models/metrics";
+import { Route as panelRoute } from "./route";
 
 export const Route = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => panelRoute,
   path: "/network",
   component: NetworkPage,
 });

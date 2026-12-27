@@ -1,17 +1,13 @@
 import { createRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { LiveButton } from "@/components/shared/header";
-import Sparkline from "@/components/sparkline";
-import {
-  fetchPhoneMetrics,
-  formatMbFromKb,
-  formatUptime,
-  type PhoneMetrics,
-} from "@/lib/metrics";
-import { Route as rootRoute } from "./__root";
+import Sparkline from "@/components/dashboard/sparkline";
+import { LiveButton } from "@/components/layout/header";
+import { formatMbFromKb, formatUptime } from "@/lib/utils";
+import { fetchPhoneMetrics, type PhoneMetrics } from "@/services/models/metrics";
+import { Route as panelRoute } from "./route";
 
 export const Route = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => panelRoute,
   path: "/compute",
   component: ComputePage,
 });
@@ -129,7 +125,6 @@ function ComputePage() {
         <LiveButton paused={paused} onClick={() => setPaused((p) => !p)} />
       </div>
 
-      {/* Connected sparklines card */}
       <section className="overflow-hidden rounded-lg border border-[var(--cf-border)] bg-[var(--cf-surface)]">
         <div className="grid divide-y divide-[var(--cf-border)] md:grid-cols-2 md:divide-x md:divide-y-0">
           <div className="flex flex-col justify-between pt-3.5">
@@ -158,7 +153,6 @@ function ComputePage() {
         </div>
       </section>
 
-      {/* Real-time stats table */}
       <section className="overflow-x-auto rounded-lg border border-[var(--cf-border)] bg-[var(--cf-surface)]">
         <table className="w-full min-w-[520px] text-left text-[13px]">
           <thead>

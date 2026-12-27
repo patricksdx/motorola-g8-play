@@ -120,7 +120,7 @@ export default function Sidebar({ mobileOpen, onClose }: SidebarProps) {
           </Link>
 
           <a
-            href="/cgi-bin/metrics"
+            href="/api/metrics"
             target="_blank"
             rel="noreferrer"
             className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[var(--cf-subtle)] transition-colors hover:bg-[var(--cf-hover)] hover:text-[var(--cf-text)]"

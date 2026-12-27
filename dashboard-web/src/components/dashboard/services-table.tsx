@@ -1,8 +1,9 @@
 import { Check, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import Sparkline from "@/components/sparkline";
-import { formatMbFromKb, type ServiceStatus } from "@/lib/metrics";
+import Sparkline from "@/components/dashboard/sparkline";
+import { formatMbFromKb } from "@/lib/utils";
+import type { ServiceStatus } from "@/services/models/services";
 
 interface ServicesTableProps {
   readonly services: readonly ServiceStatus[];
@@ -160,7 +161,7 @@ export default function ServicesTable({
               Mostrando {filtered.length === 0 ? 0 : 1}-{filtered.length} de {services.length}
             </span>
             <span>
-              Registro: <code>/data/local/alpine/etc/services.conf</code>
+              Registro: <code>/etc/services.conf</code>
             </span>
           </div>
         )}

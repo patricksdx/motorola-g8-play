@@ -1,12 +1,13 @@
-import { Bell, List, Pause, Play, Question } from "@phosphor-icons/react";
+import { List, Pause, Play, Question, SignOut } from "@phosphor-icons/react";
+import type { AuthUser } from "@/lib/auth";
 
 interface HeaderProps {
   readonly onOpenMenu: () => void;
-  readonly paused?: boolean;
-  readonly onTogglePause?: () => void;
+  readonly user?: AuthUser | null;
+  readonly onSignOut?: () => void;
 }
 
-export default function Header({ onOpenMenu }: HeaderProps) {
+export default function Header({ onOpenMenu, user, onSignOut }: HeaderProps) {
   return (
     <header className="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-[var(--cf-border)] bg-[var(--cf-bg)] px-4 md:px-6">
       <div className="flex items-center gap-2">
@@ -26,15 +27,30 @@ export default function Header({ onOpenMenu }: HeaderProps) {
           En vivo
         </span>
         <a
-          href="/cgi-bin/metrics"
+          href="/api/metrics"
           target="_blank"
           rel="noreferrer"
           className="hidden items-center gap-1.5 hover:text-[var(--cf-text)] sm:inline-flex"
         >
           <Question size={14} />
-          Métricas
+          API
         </a>
-        <Bell size={15} className="hidden text-[var(--cf-muted)] sm:block" />
+        {user && (
+          <span className="hidden text-[var(--cf-muted)] md:inline">
+            {user.email}
+          </span>
+        )}
+        {onSignOut && (
+          <button
+            type="button"
+            onClick={onSignOut}
+            title="Cerrar sesión"
+            className="inline-flex items-center gap-1 rounded px-2 py-1 text-[var(--cf-subtle)] hover:bg-white/5 hover:text-[var(--cf-text)]"
+          >
+            <SignOut size={14} />
+            <span className="hidden sm:inline">Salir</span>
+          </button>
+        )}
       </div>
     </header>
   );

@@ -1,4 +1,4 @@
-const CACHE_NAME = "edge-monitor-pwa-v1";
+const CACHE_NAME = "edge-monitor-pwa-v4";
 const CORE_ASSETS = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -21,8 +21,12 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  // Nunca cachear la API de métricas en tiempo real
-  if (url.pathname.startsWith("/cgi-bin/")) {
+  // Nunca cachear la API ni peticiones de autenticación/mutación
+  if (
+    event.request.method !== "GET" ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/cgi-bin/")
+  ) {
     event.respondWith(fetch(event.request));
     return;
   }

@@ -1,6 +1,7 @@
 #!/system/bin/sh
 ROOT="/data/local/alpine"
 PATH_ENV="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+SELF="$0"
 
 do_mount() {
   mkdir -p "$ROOT/proc" "$ROOT/sys" "$ROOT/dev" "$ROOT/dev/pts" "$ROOT/dev/shm" "$ROOT/tmp" "$ROOT/run"
@@ -55,12 +56,18 @@ case "${1:-shell}" in
   start-web)
     do_mount
     chroot "$ROOT" /usr/bin/env -i HOME=/root PATH="$PATH_ENV" /bin/sh -c \
-      'pgrep -x httpd >/dev/null || /usr/sbin/httpd -p 3000 -h /srv/www'
-    echo "web + API /cgi-bin/metrics activa en puerto 3000"
+      'if ! pgrep -x node >/dev/null; then
+         mkdir -p /opt/edge-panel/data /var/log
+         cd /opt/edge-panel
+         nohup /usr/bin/node --max-old-space-size=64 /opt/edge-panel/index.js >/var/log/edge-panel.log 2>&1 </dev/null &
+       fi'
+    echo "web + API (Hono + Better Auth) activa en puerto 3000"
     ;;
   stop-web)
-    pkill -x httpd 2>/dev/null || true
-    echo "web detenida"
+    for p in $(ps -o pid,args | grep '[/]opt/edge-panel/index.js' | awk '{print $1}'); do
+      kill "$p" 2>/dev/null || true
+    done
+    echo "web + API detenida"
     ;;
   start-tunnel)
     do_mount
@@ -88,6 +95,18 @@ case "${1:-shell}" in
     pkill -x pocketbase 2>/dev/null || true
     echo "pocketbase detenido"
     ;;
+  start-all)
+    sh "$SELF" start-ssh
+    sh "$SELF" start-web
+    sh "$SELF" start-tunnel
+    sh "$SELF" start-pb
+    ;;
+  stop-all)
+    sh "$SELF" stop-pb
+    sh "$SELF" stop-tunnel
+    sh "$SELF" stop-web
+    sh "$SELF" stop-ssh
+    ;;
   exec)
     shift
     do_exec "$@"
@@ -96,8 +115,7 @@ case "${1:-shell}" in
     do_exec
     ;;
   *)
-    echo "Uso: sh /data/local/alpine.sh {mount|umount|shell|exec <cmd>|start-ssh|stop-ssh|start-web|stop-web|start-tunnel|stop-tunnel|start-pb|stop-pb}"
+    echo "Uso: sh /data/local/alpine.sh {mount|umount|shell|exec <cmd>|start-ssh|stop-ssh|start-web|stop-web|start-tunnel|stop-tunnel|start-pb|stop-pb|start-all|stop-all}"
     exit 1
     ;;
 esac
-EOF
